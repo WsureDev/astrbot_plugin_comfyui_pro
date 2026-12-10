@@ -34,6 +34,7 @@ class ChannelRecordTests(unittest.IsolatedAsyncioTestCase):
             get_extra=lambda key: extra.get(key),
             set_extra=lambda key, value: extra.__setitem__(key, value),
             plain_result=lambda message: message,
+            stop_event=Mock(),
         )
 
     async def command(self, event, action):

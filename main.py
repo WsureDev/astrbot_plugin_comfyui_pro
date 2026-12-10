@@ -11,6 +11,7 @@ import shlex
 import random
 from pathlib import Path
 from .channel_state import ChannelState
+from .command_events import consume_command
 from astrbot.api.event import filter, AstrMessageEvent, MessageEventResult, ResultContentType
 from astrbot.api.star import Context, Star, register
 from astrbot.api.message_components import *
@@ -38,7 +39,7 @@ class _ComfyImageMarker:
     "astrbot_plugin_comfyui_pro",  
     "lumingya",                    
     "ComfyUI Pro 连接器",           
-    "2.4.2",
+    "2.4.4",
     "https://github.com/lumingya/astrbot_plugin_comfyui_pro" 
 )
 class ComfyUIPlugin(Star):
@@ -1383,6 +1384,7 @@ class ComfyUIPlugin(Star):
             yield event.plain_result(message)
     # ===== 探针：测试 event.send() 是否触发 on_decorating_result =====
     @filter.command("comfy_probe_send")
+    @consume_command
     async def cmd_probe_send(self, event: AstrMessageEvent):
         """探测 event.send() 是否会触发 on_decorating_result"""
         user_id = str(event.get_sender_id())
@@ -1404,6 +1406,7 @@ class ComfyUIPlugin(Star):
         yield event.plain_result("探针完成，请检查日志中是否出现 '[探针] on_decorating_result 被 event.send 触发'")
     # ===== 探针结束 =====
     @filter.command("comfy帮助")
+    @consume_command
     async def cmd_comfyui_help(self, event: AstrMessageEvent):
         allowed, reason = self._check_access(event)
         if not allowed:
@@ -1458,6 +1461,7 @@ class ComfyUIPlugin(Star):
         
         yield event.plain_result("\n".join(tips))
     @filter.command("comfy_test_send2")
+    @consume_command
     async def cmd_test_send2(self, event: AstrMessageEvent):
         """测试主动发送 - 第二轮"""
     
@@ -1535,6 +1539,7 @@ class ComfyUIPlugin(Star):
     
         yield event.plain_result("\n".join(["📋 发送测试结果 v2：", ""] + results))
     @filter.command("api_test_all")
+    @consume_command
     async def cmd_api_test_all(self, event: AstrMessageEvent):
         """一次性测试所有API和命令相关功能"""
     
@@ -1707,6 +1712,7 @@ class ComfyUIPlugin(Star):
             yield event.plain_result(full_result)
 
     @filter.command("违禁级别", aliases={"banlevel", "敏感级别"})
+    @consume_command
     async def cmd_set_policy(self, event: AstrMessageEvent):
         allowed, reason = self._check_access(event)
         if not allowed:
@@ -1751,6 +1757,7 @@ class ComfyUIPlugin(Star):
         yield event.plain_result(f"✅ 已将本群违禁级别设置为：{level}")
 
     @filter.command("comfy_lock", aliases=["全局锁定", "锁图", "绘图锁定"])
+    @consume_command
     async def cmd_comfy_lock(self, event: AstrMessageEvent):
         """管理员动态切换全局锁定状态"""
         user_id = str(event.get_sender_id())
@@ -1790,6 +1797,7 @@ class ComfyUIPlugin(Star):
         yield event.plain_result("❌ 参数无效，用法：/comfy_lock on|off|status")
 
     @filter.command("comfy_history", aliases=["提示词历史", "提示词保留"])
+    @consume_command
     async def cmd_comfy_history(self, event: AstrMessageEvent):
         """管理员为当前群聊/私聊设置持久化的提示词历史清理例外。"""
         user_id = str(event.get_sender_id())
@@ -1835,6 +1843,7 @@ class ComfyUIPlugin(Star):
             yield event.plain_result("🧹 已关闭当前渠道的提示词历史保留，恢复全局清理策略。")
 
     @filter.command("comfy_ls")
+    @consume_command
     async def cmd_comfy_list(self, event: AstrMessageEvent):
         """列出当前所有可用工作流"""
         user_id = str(event.get_sender_id())
@@ -1890,6 +1899,7 @@ class ComfyUIPlugin(Star):
         yield event.plain_result("\n".join(msg))
 
     @filter.command("comfy_use")
+    @consume_command
     async def cmd_comfy_use(self, event: AstrMessageEvent):
         """切换工作流"""
         user_id = str(event.get_sender_id())
@@ -1945,6 +1955,7 @@ class ComfyUIPlugin(Star):
         yield event.plain_result(f"{status} {msg}")
 
     @filter.command("comfy_save")
+    @consume_command
     async def cmd_comfy_save(self, event: AstrMessageEvent):
         """保存/导入工作流"""
         user_id = str(event.get_sender_id())
@@ -1993,6 +2004,7 @@ class ComfyUIPlugin(Star):
         except Exception as e:
             yield event.plain_result(f"❌ 保存失败: {e}")
     @filter.command("comfy_add")
+    @consume_command
     async def cmd_comfy_add(self, event: AstrMessageEvent):
         """给当前工作流的指定节点绑定步数覆盖"""
     
@@ -2176,6 +2188,7 @@ class ComfyUIPlugin(Star):
             yield event.plain_result(f"❌ 清空失败: {e}")
 
     @filter.command("当前工作流", aliases=["comfy_current", "当前wf"])
+    @consume_command
     async def cmd_comfy_current(self, event: AstrMessageEvent):
         current_file = self.config.get("json_file") or self.config.get("workflow_json") or "未配置"
         input_id = self.config.get("input_node_id") or self.config.get("input_id") or "未配置"
@@ -2189,6 +2202,7 @@ class ComfyUIPlugin(Star):
         yield event.plain_result("\n".join(lines))
 
     @filter.command("测试lora", aliases=["lora_test", "lora测试"])
+    @consume_command
     async def cmd_lora_test(self, event: AstrMessageEvent):
         allowed, reason = self._check_access(event)
         if not allowed:
@@ -2394,6 +2408,7 @@ class ComfyUIPlugin(Star):
         yield event.plain_result("\n".join(lines))
 
     @filter.command("重绘", aliases=["重抽", "reroll"])
+    @consume_command
     async def cmd_reroll(self, event: AstrMessageEvent):
         full_msg = (event.message_str or "").strip()
         full_msg = re.sub(r'\[At:\d+\]\s*', '', full_msg).strip()
@@ -2413,11 +2428,13 @@ class ComfyUIPlugin(Star):
             yield result
 
     @filter.command("画图", aliases=["绘画"])
+    @consume_command
     async def cmd_paint(self, event: AstrMessageEvent):
         async for result in self._handle_paint_logic(event, direct_send=False):
             yield result
 
     @filter.command("画图no")
+    @consume_command
     async def cmd_paint_no(self, event: AstrMessageEvent):
         async for result in self._handle_paint_logic(event, direct_send=True):
             yield result
