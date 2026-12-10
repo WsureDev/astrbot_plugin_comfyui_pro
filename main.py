@@ -12,6 +12,7 @@ import random
 from pathlib import Path
 from .channel_state import ChannelState
 from .command_events import consume_command
+from .qq_reply import capture_reply, send_reply
 from astrbot.api.event import filter, AstrMessageEvent, MessageEventResult, ResultContentType
 from astrbot.api.star import Context, Star, register
 from astrbot.api.message_components import *
@@ -39,7 +40,7 @@ class _ComfyImageMarker:
     "astrbot_plugin_comfyui_pro",  
     "lumingya",                    
     "ComfyUI Pro 连接器",           
-    "2.4.4",
+    "2.4.5",
     "https://github.com/lumingya/astrbot_plugin_comfyui_pro" 
 )
 class ComfyUIPlugin(Star):
@@ -1398,7 +1399,7 @@ class ComfyUIPlugin(Star):
 
         # 通过 event.send 发送一条消息
         try:
-            await event.send(event.plain_result("探针消息：这是通过 event.send() 发出的"))
+            await send_reply(event, event.plain_result("探针消息：这是通过 event.send() 发出的"))
             logger.info("[探针] event.send() 调用完成")
         except Exception as e:
             logger.error(f"[探针] event.send() 失败: {e}")
@@ -1477,7 +1478,7 @@ class ComfyUIPlugin(Star):
         # 测试 1: event.send 传入 MessageEventResult
         try:
             msg_result = event.plain_result("测试1: send + plain_result")
-            await event.send(msg_result)
+            await send_reply(event, msg_result)
             results.append("✅ event.send(event.plain_result(...)) 可用")
         except Exception as e:
             results.append(f"❌ send+plain_result: {type(e).__name__}: {e}")
@@ -1485,7 +1486,7 @@ class ComfyUIPlugin(Star):
         # 测试 2: event.send 传入 chain_result
         try:
             msg_result = event.chain_result([Plain("测试2: send + chain_result")])
-            await event.send(msg_result)
+            await send_reply(event, msg_result)
             results.append("✅ event.send(event.chain_result([...])) 可用")
         except Exception as e:
             results.append(f"❌ send+chain_result: {type(e).__name__}: {e}")
@@ -1514,7 +1515,7 @@ class ComfyUIPlugin(Star):
         try:
             from astrbot.api.message_components import MessageChain
             chain = MessageChain([Plain("测试5: MessageChain")])
-            await event.send(chain)
+            await send_reply(event, chain)
             results.append("✅ event.send(MessageChain([...])) 可用")
         except ImportError:
             results.append("ℹ️ MessageChain 不可导入")
@@ -2700,7 +2701,7 @@ class ComfyUIPlugin(Star):
                     source="LLM 自动多图",
                 )
                 try:
-                    await event.send(event.plain_result(reason))
+                    await send_reply(event, event.plain_result(reason))
                 except Exception as e:
                     logger.error(f"[ComfyUI] 发送权限拒绝提示失败: {e}")
                 return
@@ -2721,7 +2722,7 @@ class ComfyUIPlugin(Star):
                     source="LLM 自动多图",
                 )
                 try:
-                    await event.send(event.plain_result(message))
+                    await send_reply(event, event.plain_result(message))
                 except Exception as e:
                     logger.error(f"[ComfyUI] 发送冷却提示失败: {e}")
                 return
@@ -2741,7 +2742,7 @@ class ComfyUIPlugin(Star):
                             source="LLM 自动多图",
                         )
                         try:
-                            await event.send(event.plain_result(message))
+                            await send_reply(event, event.plain_result(message))
                         except Exception as e:
                             logger.error(f"[ComfyUI] 发送敏感词提示失败: {e}")
                         return
@@ -2791,7 +2792,7 @@ class ComfyUIPlugin(Star):
                 source="LLM 自动绘图",
             )
             try:
-                await event.send(event.plain_result(reason))
+                await send_reply(event, event.plain_result(reason))
             except Exception as e:
                 logger.error(f"[ComfyUI] 发送权限拒绝提示失败: {e}")
             return
@@ -2809,7 +2810,7 @@ class ComfyUIPlugin(Star):
                 source="LLM 自动绘图",
             )
             try:
-                await event.send(event.plain_result(message))
+                await send_reply(event, event.plain_result(message))
             except Exception as e:
                 logger.error(f"[ComfyUI] 发送敏感词提示失败: {e}")
             return
@@ -2826,7 +2827,7 @@ class ComfyUIPlugin(Star):
                 source="LLM 自动绘图",
             )
             try:
-                await event.send(event.plain_result(message))
+                await send_reply(event, event.plain_result(message))
             except Exception as e:
                 logger.error(f"[ComfyUI] 发送冷却提示失败: {e}")
             return
@@ -2888,7 +2889,7 @@ class ComfyUIPlugin(Star):
                     source="LLM 自动绘图",
                 )
                 try:
-                    await event.send(event.plain_result(message))
+                    await send_reply(event, event.plain_result(message))
                 except Exception as e:
                     logger.error(f"[ComfyUI] 发送失败消息异常: {e}")
                 return
@@ -2901,7 +2902,7 @@ class ComfyUIPlugin(Star):
             logger.info(f"[ComfyUI] ✅ 异步图片已保存: {img_filename}")
 
             image_component = Image.fromFileSystem(str(img_path))
-            await event.send(event.chain_result([image_component]))
+            await send_reply(event, event.chain_result([image_component]))
             self._clear_draw_failures(event)
             logger.info(f"[ComfyUI] 📤 异步图片已发送: {img_filename}")
 
@@ -3036,7 +3037,7 @@ class ComfyUIPlugin(Star):
                 filtered = [it for it in items if not (isinstance(it, Plain) and not it.text.strip())]
                 if filtered:
                     try:
-                        await event.send(event.chain_result(filtered))
+                        await send_reply(event, event.chain_result(filtered))
                         logger.info(f"[ComfyUI] 📤 文字段已发送 ({len(filtered)} 个元素)")
                     except Exception as e:
                         logger.error(f"[ComfyUI] 发送文字段失败: {e}")
@@ -3053,12 +3054,12 @@ class ComfyUIPlugin(Star):
                     append=True,
                 )
                 try:
-                    await event.send(event.plain_result(message))
+                    await send_reply(event, event.plain_result(message))
                 except Exception:
                     pass
                 return
 
-            await event.send(
+            await send_reply(event,
                 event.chain_result([Image.fromFileSystem(str(item["path"]))])
             )
             logger.info(
@@ -3121,7 +3122,7 @@ class ComfyUIPlugin(Star):
             filtered = [it for it in items if not (isinstance(it, Plain) and not it.text.strip())]
             if filtered:
                 try:
-                    await event.send(event.chain_result(filtered))
+                    await send_reply(event, event.chain_result(filtered))
                 except Exception as e:
                     logger.error(f"[ComfyUI] 发送末尾文字段失败: {e}")
 
@@ -3270,7 +3271,7 @@ class ComfyUIPlugin(Star):
                         append=True,
                     )
                     if direct_send:
-                        await event.send(
+                        await send_reply(event,
                             MessageChain().message(
                                 f"❌ 第 {item['index']} 张图片超时：{timeout_item['error']}"
                             )
@@ -3306,7 +3307,7 @@ class ComfyUIPlugin(Star):
                         chain = MessageChain().message(
                             f"❌ 第 {item['index']} 张图片{status_text(item)}：{item['error']}"
                         )
-                    await event.send(chain)
+                    await send_reply(event, chain)
 
         if all(item["status"] == "success" for item in completed_results):
             self._clear_draw_failures(event)
@@ -3320,7 +3321,7 @@ class ComfyUIPlugin(Star):
         )
 
         if direct_send:
-            await event.send(MessageChain().message(summary))
+            await send_reply(event, MessageChain().message(summary))
         else:
             forward_user_id = self._get_forward_user_id(event)
             nodes = []
@@ -3347,7 +3348,7 @@ class ComfyUIPlugin(Star):
                     content=[Plain(summary)],
                 )
             )
-            await event.send(MessageChain([Nodes(nodes)]))
+            await send_reply(event, MessageChain([Nodes(nodes)]))
 
         logger.info(f"[ComfyUI] wait stage 结束 | {summary}")
 
@@ -3362,7 +3363,7 @@ class ComfyUIPlugin(Star):
             logger.error(f"[ComfyUI] wait stage 异常: {e}")
             logger.error(traceback.format_exc())
             try:
-                await event.send(MessageChain().message(f"❌ 批量绘图等待阶段异常：{str(e)[:100]}"))
+                await send_reply(event, MessageChain().message(f"❌ 批量绘图等待阶段异常：{str(e)[:100]}"))
             except Exception:
                 pass
         finally:
@@ -3504,6 +3505,8 @@ class ComfyUIPlugin(Star):
             count(int): 生成数量，范围为 1 到 16，默认 1。
             direct_send(boolean): true 逐张直接发送，false 使用转发卡片；不支持转发的平台传 true。
         """
+        if capture_reply(event) is not None:
+            direct_send = True
         draw_source = event.get_extra("comfy_draw_source") or "LLM 工具"
         # LLM 调用和用户指令的发送语义不同：LLM 工具必须让 Agent
         # 继续走完当前回合，AstrBot 才会把本轮上下文（包括工具调用）
@@ -3714,7 +3717,7 @@ class ComfyUIPlugin(Star):
                         )
 
                     if is_llm_tool_call:
-                        await event.send(result)
+                        await send_reply(event, result)
                     else:
                         item["message"] = result
 
@@ -3830,7 +3833,7 @@ class ComfyUIPlugin(Star):
 
                     merged_result = event.chain_result([Nodes(nodes)])
                     if is_llm_tool_call:
-                        await event.send(merged_result)
+                        await send_reply(event, merged_result)
                     else:
                         yield merged_result
 
@@ -3901,7 +3904,7 @@ class ComfyUIPlugin(Star):
                 # 完成 Agent 回合并可靠地执行 _save_to_history。若返回
                 # MessageEventResult，FunctionToolExecutor 会将其解释为
                 # “工具已直接发送”并提前结束 Agent 回合，历史可能无法落库。
-                await event.send(result)
+                await send_reply(event, result)
                 yield (
                     "Image generated successfully and sent to the user. "
                     "Do not call the same tool again for this request."
